@@ -8,24 +8,36 @@ categories:
 # A trailing plural "s" and spaces/hyphens are handled automatically, so
 # "fast radio burst" also matches "Fast Radio Bursts" and "fast-radio-burst".
 keywords:
-  - fast radio burst
-  - FRB
-  - CHIME/FRB
-  - CHIME/Pulsar
-  - CHIME/Slow
-  - SGR 1935
-  - SGR1935
-  - persistent radio source
-  - long-period radio transient
-  - long-period radio
-  - radio burst
+  - M87*
+  - M87
+  - Sgr A∗
+  - Sgr~A∗
+  - GRB
+  - EHT
+  - accretion flow
+  - SMBH
+  - supermassive black hole
+  - TDE
+  - tidal disruption event
+  - Galactic center
+  - relativistic jet
+  - multi-messenger
+  - kilonova
+  - AGN
+  - compact object merger
+  - LIGO
+  - LVK
+  - IGWN
+  - LISA
+  - radio afterglow
+  - CanDIAPL
+  - Canfar
+  - LSST
 
 # Matched exactly as written (useful for acronyms that are also normal words
 # or substrings, e.g. "PRS", "CHIME" vs. "chime").
 case_sensitive_keywords:
-  - PRS
-  - CHIME
-  - M81
+  - EHT
 
 # Which arXiv announce types to include: new, cross, replace, replace-cross
 announce_types: [new, cross, replace, replace-cross]
@@ -38,17 +50,13 @@ max_authors: 3        # "A, B, C et al."
 post_when_empty: true
 empty_message: "No new arXiv papers matched the keywords today."
 quotes:
-  - "No FRBs, no papers, just good vibes."
-  - "Sometimes the best signal is no signal."
-  - "CHIME/FRB must be on coffee break :coffee:"
+  - "No black holes, no papers, just good vibes."
+  - arXiv must be on coffee break :coffee:"
   - "Silence is golden — or maybe just radio-quiet."
-  - "FRBs are playing hide and seek again."
   - "The universe spoke today… but the referees didn't. :telescope:"
-  - "Magnetars take rest days — and apparently so do authors. :magnet::zzz:"
-  - "Nothing in the arXiv inbox. Time to reread Spitler+16 for nostalgia. :mailbox_closed:"
-  - "arXiv is quieter than an FRB at 10 GHz. :satellite::mute:"
-  - "Breaking news: repetition rate of papers has dropped below detectable levels. :chart_with_downwards_trend:"
-  - "Don't feel bad for not submitting your FRB paper yesterday, nobody else did."
+  - "Black holes take rest days — and apparently so do authors. :magnet::zzz:"
+  - "arXiv is quieter than the optical counterpart of a binary black hole merger. :satellite::mute:"
+  - "Don't feel bad for not submitting your MEGA paper yesterday, nobody else did."
 
 # Optional: extra quotes (in-jokes, custom emoji, @mentions) kept out of git.
 extra_quotes_file: quotes.private.yaml
