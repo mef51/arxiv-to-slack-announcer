@@ -46,6 +46,7 @@ announce_types: [new, cross, replace, replace-cross]
 
 post_abstract: true   # abstract + matched keywords as a threaded reply
 max_authors: 3        # "A, B, C et al."
+max_papers_per_kw: 3  # keywords with `max_papers_per_keyword` or more matches will start a thread
 
 # Post a message when the feed has papers but none match.
 # (Weekends/holidays with no arXiv announcement are always skipped silently.)

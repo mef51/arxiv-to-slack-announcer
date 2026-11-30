@@ -178,7 +178,7 @@ def entry_to_paper(entry):
 def find_matching_papers(feed, config, patterns):
     """Return a list of (paper, matched_keywords), skipping duplicates and unwanted types."""
     seen = set()
-    matches = []
+    matches = [] # [(paper, keywords), ...]
     for entry in feed.entries:
         paper = entry_to_paper(entry)
         if paper["id"] in seen:
@@ -198,6 +198,12 @@ def find_matching_papers(feed, config, patterns):
 def slack_escape(text):
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
+def escape_abstract(paper, header):
+    abstract = slack_escape(paper["abstract"])
+    room = SLACK_TEXT_LIMIT - len(header) - 1
+    if len(abstract) > room:
+        abstract = abstract[:room - 1].rsplit(" ", 1)[0] + "…"
+    return abstract
 
 def format_authors(authors, max_authors):
     if not authors:
@@ -207,22 +213,34 @@ def format_authors(authors, max_authors):
     return ", ".join(authors)
 
 
-def format_paper_message(paper, max_authors):
-    return (f"*Title* : {slack_escape(paper['title'])}\n"
-            f"*Authors* : {slack_escape(format_authors(paper['authors'], max_authors))}\n"
-            f"*Published* : {paper['published']}\n"
-            f"*Type* : {paper['type']}\n"
-            f"*Link* : {paper['link']}\n")
+def format_paper_message(paper, max_authors, keywords, include_abstract=False):
+    header = (
+        f"*Title* : {slack_escape(paper['title'])}\n"
+        f"*Authors* : {slack_escape(format_authors(paper['authors'], max_authors))}\n"
+        f"*Published* : {paper['published']}, "
+        f"*Type* : {paper['type']}\n"
+        f"*Keywords* : {', '.join(keywords)}\n"
+        f"*Link* : {paper['link']}\n"
+    )
+    if include_abstract:
+        header += "*Abstract*:\n"
+        abstract = escape_abstract(paper, header)
+        return header + abstract
+    else:
+        return header
 
 
 def format_abstract_message(paper, keywords):
-    header = f"*Keywords* : {', '.join(keywords)}\nAbstract:\n"
-    abstract = slack_escape(paper["abstract"])
-    room = SLACK_TEXT_LIMIT - len(header) - 1
-    if len(abstract) > room:
-        abstract = abstract[:room - 1].rsplit(" ", 1)[0] + "…"
+    header = f"*Keywords* : {', '.join(keywords)}\n*Abstract*:\n"
+    abstract = escape_abstract(paper, header)
     return header + abstract
 
+
+def format_keyword_message(keyword, count):
+    return (
+        f"*Keyword : '{keyword}'* has *{count}* new papers!\n"
+        f"See the replies for the full list of papers...\n"
+    )
 
 def send_message(client, channel_id, message, thread_ts=None, test_mode=False):
     """Post to Slack, or print when test_mode is on. Returns the message timestamp."""
@@ -303,16 +321,60 @@ def main():
             send_message(client, channel_id, message, test_mode=args.test)
         return
 
+    # Count papers by keyword
+    counts = {} # {keyword : N}
+    for paper, keywords in papers:
+        # print(keywords, paper['title'])
+        logging.debug(f"{keywords}: {paper['title']}")
+        for k in keywords:
+            if k in counts:
+                counts[k] = counts[k] + 1
+            else:
+                counts[k] = 1
+    for k, v in counts.items():
+        logging.info(f"Keyword {k:25} has {v} matches")
+    # exit()
+
+    kw_threads = {} # map keywords to slack threads
     for paper, keywords in papers:
         try:
-            message = format_paper_message(paper, config["max_authors"])
-            thread_ts = send_message(client, channel_id, message, test_mode=args.test)
+            for k in keywords:
+                if counts[k] >= config["max_papers_per_kw"]:
+                    # start a thread if it doesn't exist
+                    if k not in kw_threads:
+                        kw_threads[k] = send_message(
+                            client,
+                            channel_id,
+                            format_keyword_message(k, counts[k]),
+                            test_mode=args.test
+                        )
 
-            if config["post_abstract"] and not args.no_abstract and paper["abstract"]:
-                send_message(client, channel_id, format_abstract_message(paper, keywords),
-                             thread_ts=thread_ts, test_mode=args.test)
+                    # post the paper to the thread. Papers may be repeated across threads
+                    send_message(
+                        client,
+                        channel_id,
+                        format_paper_message(paper, config["max_authors"], keywords, include_abstract=True),
+                        thread_ts=kw_threads[k],
+                        test_mode=args.test
+                    )
 
-            logging.info(f"Posted {paper['id']}: {paper['title']}")
+                    logging.info(f"Posted {paper['id']} to '{k}' thread: {paper['title']}")
+                elif counts[k] < config["max_papers_per_kw"]:
+                    # Send a normal message
+                    message = format_paper_message(paper, config["max_authors"], keywords)
+                    thread_ts = send_message(client, channel_id, message, test_mode=args.test)
+
+                    if config["post_abstract"] and not args.no_abstract and paper["abstract"]:
+                        send_message(
+                            client,
+                            channel_id,
+                            format_abstract_message(paper, keywords),
+                            thread_ts=thread_ts,
+                            test_mode=args.test
+                        )
+
+                    logging.info(f"Posted {paper['id']}: {paper['title']}")
+
         except Exception as e:  # one failing paper shouldn't stop the rest
             # Slack errors carry a short code like 'not_in_channel' in e.response.
             reason = e.response.get("error") if hasattr(e, "response") else e
