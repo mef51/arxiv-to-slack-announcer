@@ -336,10 +336,12 @@ def main():
     # exit()
 
     kw_threads = {} # map keywords to slack threads
+    postedids  = [] # track posted ids to manage/prevent duplicate posts
+    max_papers_per_kw = config["max_papers_per_kw"] if config["max_papers_per_kw"] > 0 else 100000
     for paper, keywords in papers:
         try:
             for k in keywords:
-                if counts[k] >= config["max_papers_per_kw"]:
+                if counts[k] >= max_papers_per_kw:
                     # start a thread if it doesn't exist
                     if k not in kw_threads:
                         kw_threads[k] = send_message(
@@ -357,23 +359,29 @@ def main():
                         thread_ts=kw_threads[k],
                         test_mode=args.test
                     )
+                    # don't track ids posted in threads,
+                    # to allow papers that match multiple keywords to still get posted in main
+                    # when they match a keyword with less than `max_papers_per_kw`
+                    # postedids.append(paper['id'])
 
                     logging.info(f"Posted {paper['id']} to '{k}' thread: {paper['title']}")
-                elif counts[k] < config["max_papers_per_kw"]:
+                elif counts[k] < max_papers_per_kw:
                     # Send a normal message
-                    message = format_paper_message(paper, config["max_authors"], keywords)
-                    thread_ts = send_message(client, channel_id, message, test_mode=args.test)
+                    if paper['id'] not in postedids:
+                        message = format_paper_message(paper, config["max_authors"], keywords)
+                        thread_ts = send_message(client, channel_id, message, test_mode=args.test)
 
-                    if config["post_abstract"] and not args.no_abstract and paper["abstract"]:
-                        send_message(
-                            client,
-                            channel_id,
-                            format_abstract_message(paper, keywords),
-                            thread_ts=thread_ts,
-                            test_mode=args.test
-                        )
+                        if config["post_abstract"] and not args.no_abstract and paper["abstract"]:
+                            send_message(
+                                client,
+                                channel_id,
+                                format_abstract_message(paper, keywords),
+                                thread_ts=thread_ts,
+                                test_mode=args.test
+                            )
+                            postedids.append(paper['id'])
 
-                    logging.info(f"Posted {paper['id']}: {paper['title']}")
+                        logging.info(f"Posted {paper['id']}: {paper['title']}")
 
         except Exception as e:  # one failing paper shouldn't stop the rest
             # Slack errors carry a short code like 'not_in_channel' in e.response.
