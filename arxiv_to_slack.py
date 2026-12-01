@@ -95,11 +95,28 @@ def keyword_regex(keyword, case_sensitive=False):
 
     'FRB' matches 'FRB' and 'FRBs' but not 'FRBX'; 'PRS' doesn't match inside
     other words; 'fast radio burst' also matches 'Fast-Radio-Bursts'.
+
+    If `keyword` is a list (a 'compound keyword'), then match only if all items in the list
+    appear.
     """
-    words = [re.escape(w) for w in keyword.split()]
-    body = r"[\s\-]+".join(words)
+
     flags = 0 if case_sensitive else re.IGNORECASE
-    return re.compile(rf"(?<!\w){body}s?(?!\w)", flags)
+    if type(keyword) == str:
+        words = [re.escape(w) for w in keyword.split()]
+        body = r"[\s\-]+".join(words)
+        body += r"s?"
+    if type(keyword) == list:
+        # stackoverflow.com/questions/4389644/regex-to-match-string-containing-two-names-in-any-order
+        # positive lookahead
+        body = r""
+        for kw in keyword:
+            words = [re.escape(w) for w in kw.split()]
+            bi = r"[\s\-]+".join(words)
+            body += rf"(?=.*\b{bi}s?\b)"
+        body += r".*$"
+    # print(body)
+
+    return re.compile(rf"(?<!\w){body}(?!\w)", flags)
 
 
 def build_keyword_patterns(config):
@@ -327,6 +344,7 @@ def main():
         # print(keywords, paper['title'])
         logging.debug(f"{keywords}: {paper['title']}")
         for k in keywords:
+            if type(k) == list: k = str(k)
             if k in counts:
                 counts[k] = counts[k] + 1
             else:
@@ -339,6 +357,7 @@ def main():
     postedids  = [] # track posted ids to manage/prevent duplicate posts
     max_papers_per_kw = config["max_papers_per_kw"] if config["max_papers_per_kw"] > 0 else 100000
     for paper, keywords in papers:
+        keywords = [str(k) for k in keywords] # normalize compound keywords
         try:
             for k in keywords:
                 if counts[k] >= max_papers_per_kw:

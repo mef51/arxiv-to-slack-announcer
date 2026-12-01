@@ -10,13 +10,13 @@ categories:
 keywords:
   - M87*
   - M87
-  - Sgr A∗
-  - Sgr~A∗
+  - Sgr A*
+  - Sgr~A
   - GRB
   - EHT
   - accretion flow
-  - SMBH
-  - supermassive black hole
+  # - SMBH
+  # - supermassive black hole
   - BBH
   - binary black hole
   - TDE
@@ -25,7 +25,7 @@ keywords:
   - relativistic jet
   - multi-messenger
   - kilonova
-  - AGN
+  - [AGN, x ray]
   - compact object merger
   - LIGO
   - LVK
